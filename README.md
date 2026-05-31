@@ -54,17 +54,28 @@ When the limit is exceeded, the starter throws `RateLimitExceededException`. The
 
 Top-level prefix: `ratelimiter`
 
-- `enabled`: enables or disables the starter
-- `policies.<name>.enabled`: enables or disables one policy
-- `policies.<name>.backend`: `local` or `redis`
-- `policies.<name>.tokens-per-consume`: tokens consumed per invocation
-- `policies.<name>.cache-name`: namespace prefix for stored bucket keys
-- `policies.<name>.local-expiration-after-access`: optional local backend idle expiration override
-- `policies.<name>.bandwidths[]`: one or more Bucket4j bandwidth definitions
-- `policies.<name>.bandwidths[].capacity`
-- `policies.<name>.bandwidths[].refill-tokens`
-- `policies.<name>.bandwidths[].period`
-- `policies.<name>.bandwidths[].refill-style`: `greedy` or `intervally`
+A policy name under `ratelimiter.policies.<name>` must match the name used in `@RateLimit(name = "<name>")`.
+
+### Top-level and policy settings
+
+| Key | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `enabled` | no | `true` | Enables or disables the starter as a whole. When `false`, the auto-configuration, aspect, validators, and default resolvers are not created. |
+| `policies.<name>.enabled` | no | `true` | Enables or disables one named policy. A disabled policy stays registered but does not consume tokens, so calls annotated with that policy effectively pass through. |
+| `policies.<name>.backend` | no | `local` | Chooses where bucket state is stored. `local` keeps buckets in-process with Caffeine. `redis` keeps bucket state in Redis and requires Lettuce-backed Redis support. |
+| `policies.<name>.tokens-per-consume` | no | `1` | Number of tokens removed for each intercepted invocation. Use values greater than `1` when one request should count as multiple units. Must be `>= 1`. |
+| `policies.<name>.cache-name` | no | `ratelimiter` | Namespace prefix used for internal bucket keys. The actual storage key shape is `<cache-name>:<policy-name>:<subject-key>`. This is useful when multiple applications share the same Redis instance. |
+| `policies.<name>.local-expiration-after-access` | no | the longest full-refill horizon among the policy bandwidths | Local backend only. Idle timeout for an in-memory bucket. If a subject key is not touched for this duration, the local bucket is evicted and recreated on the next request. |
+| `policies.<name>.bandwidths[]` | yes when the policy is enabled | none | One or more Bucket4j bandwidth rules applied together. This is where the actual rate limit is defined. Multiple entries let you combine a short burst limit with a longer overall limit. |
+
+### Bandwidth settings
+
+| Key | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `policies.<name>.bandwidths[].capacity` | yes | none | Maximum number of tokens the bucket can hold for this bandwidth. Must be `>= 1`. |
+| `policies.<name>.bandwidths[].refill-tokens` | no | same value as `capacity` | Number of tokens added back every `period`. Omitting it means this bandwidth refills back to full capacity every period. |
+| `policies.<name>.bandwidths[].period` | yes | none | Refill interval written as a Spring `Duration`, for example `1s`, `1m`, or `1h`. Must be a positive duration. |
+| `policies.<name>.bandwidths[].refill-style` | no | `greedy` | Refill behavior. `greedy` refills continuously over time. `intervally` refills in chunks when each period completes. |
 
 ## Resolver SPI
 

@@ -50,17 +50,28 @@ ratelimiter:
 
 최상위 prefix는 `ratelimiter`입니다.
 
-- `enabled`: starter 전체 활성화 여부
-- `policies.<name>.enabled`: 개별 정책 활성화 여부
-- `policies.<name>.backend`: `local` 또는 `redis`
-- `policies.<name>.tokens-per-consume`: 호출 1회당 소비할 토큰 수
-- `policies.<name>.cache-name`: bucket 저장 key namespace
-- `policies.<name>.local-expiration-after-access`: local backend idle expiration override
-- `policies.<name>.bandwidths[]`: 하나 이상의 Bucket4j bandwidth 정의
-- `policies.<name>.bandwidths[].capacity`
-- `policies.<name>.bandwidths[].refill-tokens`
-- `policies.<name>.bandwidths[].period`
-- `policies.<name>.bandwidths[].refill-style`: `greedy` 또는 `intervally`
+`ratelimiter.policies.<name>`의 `<name>`은 `@RateLimit(name = "<name>")`에 적는 정책 이름과 일치해야 합니다.
+
+### 최상위 및 정책 설정
+
+| Key | 필수 여부 | 기본값 | 의미 |
+| --- | --- | --- | --- |
+| `enabled` | 아니오 | `true` | starter 전체 활성화 여부입니다. `false`이면 auto-configuration, aspect, validator, 기본 resolver가 생성되지 않습니다. |
+| `policies.<name>.enabled` | 아니오 | `true` | 개별 정책 활성화 여부입니다. `false`로 두면 정책은 등록된 상태로 남지만 토큰을 소비하지 않으므로, 해당 정책이 붙은 호출은 사실상 그대로 통과합니다. |
+| `policies.<name>.backend` | 아니오 | `local` | bucket 상태를 어디에 저장할지 결정합니다. `local`은 Caffeine 기반 프로세스 메모리 저장소를 사용하고, `redis`는 Redis에 상태를 저장하며 Lettuce 기반 Redis 지원이 필요합니다. |
+| `policies.<name>.tokens-per-consume` | 아니오 | `1` | 요청 1회 처리 시 소비할 토큰 수입니다. 한 번의 호출을 여러 단위로 계산하고 싶을 때 `1`보다 큰 값을 사용합니다. `1` 이상이어야 합니다. |
+| `policies.<name>.cache-name` | 아니오 | `ratelimiter` | 내부 bucket key에 붙는 namespace prefix입니다. 실제 저장 key 형태는 `<cache-name>:<policy-name>:<subject-key>`입니다. 여러 애플리케이션이 같은 Redis를 공유할 때 구분용으로 유용합니다. |
+| `policies.<name>.local-expiration-after-access` | 아니오 | 정책 bandwidth들 중 가장 오래 걸리는 전체 refill 시간 | local backend 전용 설정입니다. 메모리 내 bucket의 idle timeout을 뜻합니다. 이 시간 동안 해당 subject key에 접근이 없으면 bucket을 제거하고, 다음 요청에서 새로 생성합니다. |
+| `policies.<name>.bandwidths[]` | 정책이 활성화된 경우 예 | 없음 | 하나 이상의 Bucket4j bandwidth 규칙입니다. 실제 rate limit은 여기서 정의됩니다. 여러 개를 선언하면 짧은 burst 제한과 긴 기간 제한을 함께 걸 수 있습니다. |
+
+### Bandwidth 설정
+
+| Key | 필수 여부 | 기본값 | 의미 |
+| --- | --- | --- | --- |
+| `policies.<name>.bandwidths[].capacity` | 예 | 없음 | 해당 bandwidth bucket이 최대 몇 개의 토큰을 담을 수 있는지 의미합니다. `1` 이상이어야 합니다. |
+| `policies.<name>.bandwidths[].refill-tokens` | 아니오 | `capacity`와 동일 | 각 `period`마다 몇 개의 토큰을 다시 채울지 의미합니다. 생략하면 해당 bandwidth는 매 주기마다 최대 용량까지 다시 채워집니다. |
+| `policies.<name>.bandwidths[].period` | 예 | 없음 | 토큰 refill 주기입니다. Spring `Duration` 형식으로 적으며, 예를 들어 `1s`, `1m`, `1h`처럼 설정합니다. 양수여야 합니다. |
+| `policies.<name>.bandwidths[].refill-style` | 아니오 | `greedy` | refill 방식입니다. `greedy`는 시간이 흐르면서 연속적으로 토큰을 보충하고, `intervally`는 주기가 끝날 때마다 묶음으로 토큰을 보충합니다. |
 
 ## Resolver SPI
 
