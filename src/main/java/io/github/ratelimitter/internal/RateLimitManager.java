@@ -53,7 +53,7 @@ public class RateLimitManager {
                             "Policy '" + policyName + "' requires Redis, but no Lettuce-backed Redis support is available"
                     );
                 }
-                limiter = new RedisPolicyRateLimiter(policy, redisProxyManagerFactory.getProxyManager());
+                limiter = new RedisPolicyRateLimiter(policy, redisProxyManagerFactory.getProxyManager(policy.bucketStateExpiration()));
             }
             policyLimiters.put(policyName, limiter);
         }
@@ -91,12 +91,16 @@ public class RateLimitManager {
             );
         }
 
+        Duration bucketStateExpiration = bandwidths.isEmpty()
+                ? Duration.ofMinutes(1)
+                : bandwidths.stream()
+                        .map(ResolvedRateLimitBandwidth::fullRefillHorizon)
+                        .max(Duration::compareTo)
+                        .orElse(Duration.ofMinutes(1));
+
         Duration localExpirationAfterAccess = policyProperties.getLocalExpirationAfterAccess();
-        if (localExpirationAfterAccess == null && !bandwidths.isEmpty()) {
-            localExpirationAfterAccess = bandwidths.stream()
-                    .map(ResolvedRateLimitBandwidth::fullRefillHorizon)
-                    .max(Duration::compareTo)
-                    .orElse(Duration.ofMinutes(1));
+        if (localExpirationAfterAccess == null) {
+            localExpirationAfterAccess = bucketStateExpiration;
         }
 
         String cacheName = StringUtils.hasText(policyProperties.getCacheName())
@@ -113,7 +117,8 @@ public class RateLimitManager {
                 policyProperties.getBackend(),
                 policyProperties.getTokensPerConsume(),
                 cacheName,
-                localExpirationAfterAccess == null ? Duration.ofMinutes(1) : localExpirationAfterAccess,
+                bucketStateExpiration,
+                localExpirationAfterAccess,
                 List.copyOf(bandwidths),
                 configuration
         );
@@ -145,4 +150,3 @@ public class RateLimitManager {
         );
     }
 }
-

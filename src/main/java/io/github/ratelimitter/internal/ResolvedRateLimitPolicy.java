@@ -11,6 +11,7 @@ record ResolvedRateLimitPolicy(
         Backend backend,
         int tokensPerConsume,
         String cacheName,
+        Duration bucketStateExpiration,
         Duration localExpirationAfterAccess,
         List<ResolvedRateLimitBandwidth> bandwidths,
         BucketConfiguration bucketConfiguration
@@ -20,4 +21,3 @@ record ResolvedRateLimitPolicy(
         return cacheName + ":" + name + ":" + subjectKey;
     }
 }
-

@@ -9,14 +9,22 @@ import io.github.ratelimitter.resolver.ClientIpResolver;
 import io.github.ratelimitter.resolver.RateLimitUserIdResolver;
 import io.github.ratelimitter.validation.RateLimitAnnotationValidator;
 import io.lettuce.core.RedisClient;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 
 class RateLimiterAutoConfigurationTest {
+
+    @AfterEach
+    void resetSystemProperties() {
+        System.clearProperty("spring.data.redis.host");
+        System.clearProperty("spring.data.redis.port");
+    }
 
     private final WebApplicationContextRunner contextRunner = new WebApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(RateLimiterAutoConfiguration.class))
@@ -59,6 +67,27 @@ class RateLimiterAutoConfigurationTest {
         contextRunner.withPropertyValues("ratelimiter.policies.demo.backend=redis")
                 .withUserConfiguration(RedisConfiguration.class)
                 .run(context -> {
+                    assertThat(context).hasSingleBean(RedisProxyManagerFactory.class);
+                    assertThat(context).hasNotFailed();
+                });
+    }
+
+    @Test
+    void createsRedisSupportWhenBootConfiguresLettuceFactory() {
+        new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(RedisAutoConfiguration.class, RateLimiterAutoConfiguration.class))
+                .withPropertyValues(
+                        "spring.data.redis.host=localhost",
+                        "spring.data.redis.port=6379",
+                        "ratelimiter.policies.demo.backend=redis",
+                        "ratelimiter.policies.demo.tokens-per-consume=1",
+                        "ratelimiter.policies.demo.bandwidths[0].capacity=5",
+                        "ratelimiter.policies.demo.bandwidths[0].refill-tokens=5",
+                        "ratelimiter.policies.demo.bandwidths[0].period=1m",
+                        "ratelimiter.policies.demo.bandwidths[0].refill-style=greedy"
+                )
+                .run(context -> {
+                    assertThat(context).hasSingleBean(LettuceConnectionFactory.class);
                     assertThat(context).hasSingleBean(RedisProxyManagerFactory.class);
                     assertThat(context).hasNotFailed();
                 });

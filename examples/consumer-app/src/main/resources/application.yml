@@ -1,0 +1,29 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: consumer-app
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+ratelimiter:
+  policies:
+    localPolicy:
+      backend: local
+      tokens-per-consume: 1
+      bandwidths:
+        - capacity: 2
+          refill-tokens: 2
+          period: 1m
+          refill-style: greedy
+    redisPolicy:
+      backend: redis
+      tokens-per-consume: 1
+      bandwidths:
+        - capacity: 2
+          refill-tokens: 2
+          period: 1m
+          refill-style: intervally
