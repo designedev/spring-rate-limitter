@@ -1,6 +1,6 @@
-# Rate Limitter Spring Boot Starter
+# RateLimiter Spring Boot Starter
 
-`rate-limitter-spring-boot-starter`는 Spring Boot 3.x 애플리케이션에서 사용할 수 있는 Servlet MVC 전용 rate limit starter입니다.
+`ratelimiter-spring-boot-starter`는 Spring Boot 3.x 애플리케이션에서 사용할 수 있는 Servlet MVC 전용 rate limit starter입니다.
 
 ## 지원 범위
 
@@ -94,7 +94,7 @@ starter를 `mavenLocal()`에 배포하려면 다음 명령을 실행합니다.
 
 배포 결과로 다음 아티팩트가 로컬 Maven 저장소에 올라갑니다.
 
-- `io.github.ratelimitter:rate-limitter-spring-boot-starter:0.1.0-SNAPSHOT`
+- `io.github.designedev:ratelimiter-spring-boot-starter:0.1.0-SNAPSHOT`
 - main jar
 - sources jar
 - javadoc jar

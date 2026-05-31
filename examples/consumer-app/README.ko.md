@@ -1,6 +1,6 @@
 # Consumer App
 
-이 앱은 `mavenLocal()`에서 `rate-limitter-spring-boot-starter`를 받아 사용하는 독립 소비 예제입니다.
+이 앱은 `mavenLocal()`에서 `ratelimiter-spring-boot-starter`를 받아 사용하는 독립 소비 예제입니다.
 
 ## 전제 조건
 
@@ -79,4 +79,3 @@ refill window가 지나기 전에 앱을 재시작하고 같은 엔드포인트�
 
 - Redis가 내려가도 `/api/local/messages`는 계속 동작해야 합니다
 - Redis가 내려가면 `/api/redis/messages`는 실패할 수 있습니다
-

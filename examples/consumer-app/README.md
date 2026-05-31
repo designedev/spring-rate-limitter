@@ -2,7 +2,7 @@
 
 # Consumer App
 
-This app is a standalone consumer example that resolves `rate-limitter-spring-boot-starter` from `mavenLocal()`.
+This app is a standalone consumer example that resolves `ratelimiter-spring-boot-starter` from `mavenLocal()`.
 
 ## Prerequisites
 
@@ -81,4 +81,3 @@ Additional check:
 
 - `/api/local/messages` should continue to work even if Redis is unavailable
 - `/api/redis/messages` may fail if Redis is unavailable
-
