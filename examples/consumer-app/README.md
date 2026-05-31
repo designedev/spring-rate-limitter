@@ -33,7 +33,7 @@ cd examples/consumer-app
 - local backend endpoint: `/api/local/messages`
 - `200, 200, 429` for the same `X-User-Id`
 - separate bucket behavior for a different `X-User-Id`
-- sample `@RestControllerAdvice` mapping to `429`
+- built-in `429` response body and `Retry-After` header
 
 ## Manual Smoke Tests
 
@@ -51,7 +51,7 @@ curl -i -H 'X-User-Id: local-user-2' http://localhost:8081/api/local/messages
 Expected result:
 
 - first and second requests: `200 OK`
-- third request: `429 Too Many Requests`
+- third request: `429 Too Many Requests` with `Retry-After` header and JSON body
 - request with a different `X-User-Id`: `200 OK`
 
 ### Redis Backend
@@ -73,7 +73,7 @@ curl -i -H 'X-User-Id: redis-user-1' http://localhost:8081/api/redis/messages
 Expected result:
 
 - first and second requests: `200 OK`
-- third request: `429 Too Many Requests`
+- third request: `429 Too Many Requests` with `Retry-After` header and JSON body
 
 Restart the app before the refill window expires and call the same endpoint again to verify that the Redis-backed rate limit state is preserved.
 

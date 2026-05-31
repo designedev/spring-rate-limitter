@@ -31,7 +31,7 @@ cd examples/consumer-app
 - local backend 엔드포인트: `/api/local/messages`
 - 같은 `X-User-Id`에 대한 `200, 200, 429`
 - 다른 `X-User-Id`에 대한 별도 bucket 처리
-- 샘플 `@RestControllerAdvice`의 `429` 매핑
+- starter 기본 `429` 응답 body와 `Retry-After` 헤더
 
 ## 수동 스모크 테스트
 
@@ -49,7 +49,7 @@ curl -i -H 'X-User-Id: local-user-2' http://localhost:8081/api/local/messages
 기대 결과:
 
 - 첫 번째, 두 번째 요청: `200 OK`
-- 세 번째 요청: `429 Too Many Requests`
+- 세 번째 요청: `Retry-After` 헤더와 JSON body를 포함한 `429 Too Many Requests`
 - 다른 `X-User-Id` 요청: `200 OK`
 
 ### Redis Backend
@@ -71,7 +71,7 @@ curl -i -H 'X-User-Id: redis-user-1' http://localhost:8081/api/redis/messages
 기대 결과:
 
 - 첫 번째, 두 번째 요청: `200 OK`
-- 세 번째 요청: `429 Too Many Requests`
+- 세 번째 요청: `Retry-After` 헤더와 JSON body를 포함한 `429 Too Many Requests`
 
 refill window가 지나기 전에 앱을 재시작하고 같은 엔드포인트를 다시 호출해 Redis 기반 rate limit 상태가 유지되는지 확인합니다.
 

@@ -19,7 +19,11 @@ final class RateLimitSubjectKeyResolver {
     }
 
     String resolve(HttpServletRequest request) {
-        String ip = normalize(clientIpResolver.resolve(request));
+        return resolve(clientIpResolver.resolve(request), request);
+    }
+
+    String resolve(String resolvedClientIp, HttpServletRequest request) {
+        String ip = normalize(resolvedClientIp);
         String userId = normalize(userIdResolver.resolve(request));
 
         if (!StringUtils.hasText(ip) && !StringUtils.hasText(userId)) {
@@ -47,4 +51,3 @@ final class RateLimitSubjectKeyResolver {
                 .encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 }
-

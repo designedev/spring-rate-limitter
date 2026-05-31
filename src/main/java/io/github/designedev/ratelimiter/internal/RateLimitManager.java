@@ -21,11 +21,18 @@ public class RateLimitManager {
     private static final String DEFAULT_CACHE_NAME = "ratelimiter";
 
     private final Map<String, PolicyRateLimiter> policyLimiters;
+    private final ClientIpResolver clientIpResolver;
+    private final IpWhitelist ipWhitelist;
     private final RateLimitSubjectKeyResolver subjectKeyResolver;
 
-    private RateLimitManager(Map<String, PolicyRateLimiter> policyLimiters,
+    private RateLimitManager(
+            Map<String, PolicyRateLimiter> policyLimiters,
+            ClientIpResolver clientIpResolver,
+            IpWhitelist ipWhitelist,
             RateLimitSubjectKeyResolver subjectKeyResolver) {
         this.policyLimiters = policyLimiters;
+        this.clientIpResolver = clientIpResolver;
+        this.ipWhitelist = ipWhitelist;
         this.subjectKeyResolver = subjectKeyResolver;
     }
 
@@ -36,6 +43,7 @@ public class RateLimitManager {
             RedisProxyManagerFactory redisProxyManagerFactory
     ) {
         Map<String, PolicyRateLimiter> policyLimiters = new LinkedHashMap<>();
+        IpWhitelist ipWhitelist = IpWhitelist.from(properties.getWhitelist());
 
         for (Map.Entry<String, RateLimiterProperties.PolicyProperties> entry : properties.getPolicies().entrySet()) {
             String policyName = entry.getKey();
@@ -60,6 +68,8 @@ public class RateLimitManager {
 
         return new RateLimitManager(
                 Collections.unmodifiableMap(policyLimiters),
+                clientIpResolver,
+                ipWhitelist,
                 new RateLimitSubjectKeyResolver(clientIpResolver, userIdResolver)
         );
     }
@@ -70,7 +80,12 @@ public class RateLimitManager {
             throw new RateLimitConfigurationException("No rate limit policy named '" + policyName + "' is configured");
         }
 
-        limiter.consume(subjectKeyResolver.resolve(request));
+        String clientIp = clientIpResolver.resolve(request);
+        if (ipWhitelist.matches(clientIp)) {
+            return;
+        }
+
+        limiter.consume(subjectKeyResolver.resolve(clientIp, request));
     }
 
     static ResolvedRateLimitPolicy resolvePolicy(String policyName, RateLimiterProperties.PolicyProperties policyProperties) {

@@ -2,10 +2,11 @@ package io.github.designedev.ratelimiter.aop;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.designedev.ratelimiter.annotation.RateLimit;
-import io.github.designedev.ratelimiter.exception.RateLimitExceededException;
 import io.github.designedev.ratelimiter.exception.RateLimitKeyResolutionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringBootConfiguration;
@@ -29,6 +30,8 @@ import org.springframework.test.web.servlet.MockMvc;
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
         classes = RateLimitAspectIntegrationTest.TestApplication.class,
         properties = {
+                "ratelimiter.response.enabled=true",
+                "ratelimiter.whitelist[0]=10.0.0.0/8",
                 "ratelimiter.policies.demo.tokens-per-consume=1",
                 "ratelimiter.policies.demo.bandwidths[0].capacity=2",
                 "ratelimiter.policies.demo.bandwidths[0].refill-tokens=2",
@@ -46,7 +49,7 @@ class RateLimitAspectIntegrationTest {
     void controllerPublicMethodIsLimitedByCompositeIdentity() throws Exception {
         mockMvc.perform(get("/limited")
                         .with(request -> {
-                            request.setRemoteAddr("10.0.0.1");
+                            request.setRemoteAddr("172.16.0.1");
                             return request;
                         })
                         .with(user("alice")))
@@ -54,7 +57,7 @@ class RateLimitAspectIntegrationTest {
 
         mockMvc.perform(get("/limited")
                         .with(request -> {
-                            request.setRemoteAddr("10.0.0.1");
+                            request.setRemoteAddr("172.16.0.1");
                             return request;
                         })
                         .with(user("alice")))
@@ -62,18 +65,49 @@ class RateLimitAspectIntegrationTest {
 
         mockMvc.perform(get("/limited")
                         .with(request -> {
-                            request.setRemoteAddr("10.0.0.1");
+                            request.setRemoteAddr("172.16.0.1");
                             return request;
                         })
                         .with(user("alice")))
-                .andExpect(status().isTooManyRequests());
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.error").value("rate_limit_exceeded"))
+                .andExpect(jsonPath("$.message").value("Rate limit exceeded"))
+                .andExpect(jsonPath("$.retryAfterSeconds").isNumber());
 
         mockMvc.perform(get("/limited")
                         .with(request -> {
-                            request.setRemoteAddr("10.0.0.1");
+                            request.setRemoteAddr("172.16.0.1");
                             return request;
                         })
                         .with(user("bob")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void whitelistedIpBypassesControllerRateLimit() throws Exception {
+        mockMvc.perform(get("/limited")
+                        .with(request -> {
+                            request.setRemoteAddr("10.0.0.25");
+                            return request;
+                        })
+                        .with(user("alice")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/limited")
+                        .with(request -> {
+                            request.setRemoteAddr("10.0.0.25");
+                            return request;
+                        })
+                        .with(user("alice")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/limited")
+                        .with(request -> {
+                            request.setRemoteAddr("10.0.0.25");
+                            return request;
+                        })
+                        .with(user("alice")))
                 .andExpect(status().isOk());
     }
 
@@ -143,11 +177,6 @@ class RateLimitAspectIntegrationTest {
 
     @RestControllerAdvice
     static class TestExceptionHandler {
-
-        @ExceptionHandler(RateLimitExceededException.class)
-        ResponseEntity<Void> handleRateLimitExceeded() {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
-        }
 
         @ExceptionHandler(RateLimitKeyResolutionException.class)
         ResponseEntity<Void> handleKeyResolutionFailure() {

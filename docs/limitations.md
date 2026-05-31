@@ -17,6 +17,8 @@
 
 - V1 does not implement `X-Forwarded-For` trust handling.
 - Override `ClientIpResolver` if proxy-aware IP extraction is required.
+- Whitelist matching uses the final value returned by `ClientIpResolver`.
+- Whitelist entries are intended for literal IPs and CIDR ranges.
 
 ## Local Backend
 

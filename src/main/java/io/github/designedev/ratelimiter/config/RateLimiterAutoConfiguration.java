@@ -4,10 +4,13 @@ import io.github.bucket4j.Bucket;
 import io.github.designedev.ratelimiter.aop.RateLimitAspect;
 import io.github.designedev.ratelimiter.internal.RateLimitManager;
 import io.github.designedev.ratelimiter.internal.RedisProxyManagerFactory;
+import io.github.designedev.ratelimiter.response.DefaultRateLimitExceptionHandler;
+import io.github.designedev.ratelimiter.response.DefaultRateLimitResponseCustomizer;
 import io.github.designedev.ratelimiter.resolver.ClientIpResolver;
 import io.github.designedev.ratelimiter.resolver.DefaultClientIpResolver;
 import io.github.designedev.ratelimiter.resolver.NoOpRateLimitUserIdResolver;
 import io.github.designedev.ratelimiter.resolver.RateLimitUserIdResolver;
+import io.github.designedev.ratelimiter.response.RateLimitResponseCustomizer;
 import io.github.designedev.ratelimiter.resolver.SpringSecurityRateLimitUserIdResolver;
 import io.github.designedev.ratelimiter.validation.RateLimitAnnotationValidator;
 import jakarta.servlet.http.HttpServletRequest;
@@ -76,6 +79,22 @@ public class RateLimiterAutoConfiguration {
             RateLimiterProperties properties
     ) {
         return new RateLimitAnnotationValidator(beanFactory, properties);
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "ratelimiter.response", name = "enabled", havingValue = "true")
+    @ConditionalOnMissingBean(RateLimitResponseCustomizer.class)
+    RateLimitResponseCustomizer rateLimitResponseCustomizer() {
+        return new DefaultRateLimitResponseCustomizer();
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "ratelimiter.response", name = "enabled", havingValue = "true")
+    @ConditionalOnMissingBean(DefaultRateLimitExceptionHandler.class)
+    DefaultRateLimitExceptionHandler defaultRateLimitExceptionHandler(
+            RateLimitResponseCustomizer responseCustomizer
+    ) {
+        return new DefaultRateLimitExceptionHandler(responseCustomizer);
     }
 
     @Configuration(proxyBeanMethods = false)

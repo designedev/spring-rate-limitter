@@ -13,7 +13,7 @@ For Korean users, see [README.ko.md](README.ko.md).
 - Subject key based on `IP + userId`
 - Local backend with Caffeine
 - Redis backend with Lettuce + Bucket4j
-- No built-in `@ControllerAdvice`
+- Optional built-in `429` response handling with `Retry-After`
 
 ## Quick Start
 
@@ -48,7 +48,7 @@ ratelimiter:
           refill-style: greedy
 ```
 
-When the limit is exceeded, the starter throws `RateLimitExceededException`. The application decides how that exception should map to an HTTP response.
+When the limit is exceeded, the starter throws `RateLimitExceededException`. If `ratelimiter.response.enabled=true`, the starter also provides a default `429` response with a `Retry-After` header and a JSON body containing `retryAfterSeconds`.
 
 ## Configuration
 
@@ -61,6 +61,8 @@ A policy name under `ratelimiter.policies.<name>` must match the name used in `@
 | Key | Required | Default | Meaning |
 | --- | --- | --- | --- |
 | `enabled` | no | `true` | Enables or disables the starter as a whole. When `false`, the auto-configuration, aspect, validators, and default resolvers are not created. |
+| `whitelist[]` | no | none | Global bypass list checked before token consumption. Entries can be exact IPs such as `127.0.0.1` or CIDR ranges such as `10.0.0.0/8` and `2001:db8::/32`. Matching requests skip rate limiting entirely. |
+| `response.enabled` | no | `false` | Enables the built-in `429 Too Many Requests` response handler. When enabled, blocked requests include a `Retry-After` header and a JSON body with `error`, `message`, and `retryAfterSeconds`. |
 | `policies.<name>.enabled` | no | `true` | Enables or disables one named policy. A disabled policy stays registered but does not consume tokens, so calls annotated with that policy effectively pass through. |
 | `policies.<name>.backend` | no | `local` | Chooses where bucket state is stored. `local` keeps buckets in-process with Caffeine. `redis` keeps bucket state in Redis and requires Lettuce-backed Redis support. |
 | `policies.<name>.tokens-per-consume` | no | `1` | Number of tokens removed for each intercepted invocation. Use values greater than `1` when one request should count as multiple units. Must be `>= 1`. |
@@ -86,6 +88,8 @@ Default behavior:
 
 - IP: `HttpServletRequest#getRemoteAddr()`
 - User ID: Spring Security `Authentication#getName()` if Spring Security is present, otherwise empty
+
+The whitelist feature uses the final IP returned by `ClientIpResolver`. If you replace the resolver, whitelist matching follows that resolver output.
 
 ## Limitations
 
