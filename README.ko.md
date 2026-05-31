@@ -84,3 +84,34 @@ ratelimiter:
 
 추가 제약은 [docs/limitations.md](docs/limitations.md)를 참고하십시오.
 
+## 로컬 배포
+
+starter를 `mavenLocal()`에 배포하려면 다음 명령을 실행합니다.
+
+```bash
+./gradlew publishToMavenLocal
+```
+
+배포 결과로 다음 아티팩트가 로컬 Maven 저장소에 올라갑니다.
+
+- `io.github.ratelimitter:rate-limitter-spring-boot-starter:0.1.0-SNAPSHOT`
+- main jar
+- sources jar
+- javadoc jar
+- pom
+
+## 소비 예제 프로젝트
+
+신규 프로젝트 소비 검증용 예제 앱은 [examples/consumer-app](examples/consumer-app)에 있습니다.
+
+권장 검증 순서는 다음과 같습니다.
+
+```bash
+./gradlew publishToMavenLocal
+./gradlew -p examples/consumer-app test
+./gradlew -p examples/consumer-app bootRun
+```
+
+starter를 먼저 로컬에 배포한 뒤에는 예제 앱 디렉터리로 이동해서 `./gradlew test`로도 실행할 수 있습니다.
+
+Redis 스모크 테스트는 `redis-server`가 `localhost:6379`에서 실행 중이어야 하며, 자세한 절차는 [examples/consumer-app/README.ko.md](examples/consumer-app/README.ko.md)를 참고하십시오.

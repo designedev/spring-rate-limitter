@@ -79,3 +79,35 @@ Default behavior:
 ## Limitations
 
 See [docs/limitations.md](docs/limitations.md).
+
+## Local Publish
+
+Publish the starter to `mavenLocal()`:
+
+```bash
+./gradlew publishToMavenLocal
+```
+
+This publishes:
+
+- `io.github.ratelimitter:rate-limitter-spring-boot-starter:0.1.0-SNAPSHOT`
+- main jar
+- sources jar
+- javadoc jar
+- pom
+
+## Consumer Example
+
+A standalone consumer app is available at [examples/consumer-app](examples/consumer-app).
+
+Typical verification flow:
+
+```bash
+./gradlew publishToMavenLocal
+./gradlew -p examples/consumer-app test
+./gradlew -p examples/consumer-app bootRun
+```
+
+You can also run the example directly from its own directory with `./gradlew test` after publishing the starter locally.
+
+For Redis smoke testing, start `redis-server` on `localhost:6379` first and follow [examples/consumer-app/README.md](examples/consumer-app/README.md).
