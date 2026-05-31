@@ -3,6 +3,7 @@ package io.github.designedev.ratelimiter.internal;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.bucket4j.Bucket;
+import io.github.bucket4j.ConsumptionProbe;
 import io.github.designedev.ratelimiter.exception.RateLimitExceededException;
 import java.time.Duration;
 
@@ -23,9 +24,9 @@ final class LocalPolicyRateLimiter implements PolicyRateLimiter {
     public void consume(String subjectKey) {
         String storageKey = policy.storageKey(subjectKey);
         Bucket bucket = buckets.get(storageKey, key -> Bucket4jConfigurationSupport.buildLocalBucket(policy.bandwidths()));
-        if (!bucket.tryConsume(policy.tokensPerConsume())) {
-            throw new RateLimitExceededException("Rate limit exceeded for policy '" + policy.name() + "'");
+        ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(policy.tokensPerConsume());
+        if (!probe.isConsumed()) {
+            throw new RateLimitExceededException(policy.name(), Duration.ofNanos(probe.getNanosToWaitForRefill()));
         }
     }
 }
-

@@ -1,6 +1,7 @@
 package io.github.designedev.ratelimiter.examples.consumer;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,7 +24,10 @@ class ConsumerAppIntegrationTest {
                 .andExpect(jsonPath("$.backend").value("local"));
         performLocalRequest("local-user-a").andExpect(status().isOk());
         performLocalRequest("local-user-a").andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.error").value("rate_limit_exceeded"));
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.error").value("rate_limit_exceeded"))
+                .andExpect(jsonPath("$.message").value("Rate limit exceeded"))
+                .andExpect(jsonPath("$.retryAfterSeconds").isNumber());
         performLocalRequest("local-user-b").andExpect(status().isOk());
     }
 

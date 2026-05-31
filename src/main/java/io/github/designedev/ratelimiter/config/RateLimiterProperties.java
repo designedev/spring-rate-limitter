@@ -12,6 +12,10 @@ public class RateLimiterProperties {
 
     private boolean enabled = true;
 
+    private List<String> whitelist = new ArrayList<>();
+
+    private ResponseProperties response = new ResponseProperties();
+
     private Map<String, PolicyProperties> policies = new LinkedHashMap<>();
 
     public boolean isEnabled() {
@@ -30,6 +34,22 @@ public class RateLimiterProperties {
         this.policies = policies;
     }
 
+    public List<String> getWhitelist() {
+        return whitelist;
+    }
+
+    public void setWhitelist(List<String> whitelist) {
+        this.whitelist = whitelist;
+    }
+
+    public ResponseProperties getResponse() {
+        return response;
+    }
+
+    public void setResponse(ResponseProperties response) {
+        this.response = response;
+    }
+
     public enum Backend {
         LOCAL,
         REDIS
@@ -38,6 +58,19 @@ public class RateLimiterProperties {
     public enum RefillStyle {
         GREEDY,
         INTERVALLY
+    }
+
+    public static class ResponseProperties {
+
+        private boolean enabled = false;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
     }
 
     public static class PolicyProperties {
@@ -146,4 +179,3 @@ public class RateLimiterProperties {
         }
     }
 }
-

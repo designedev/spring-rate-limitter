@@ -9,7 +9,7 @@
 - `IP + userId` 기반 식별자 생성
 - Caffeine 기반 local backend
 - Lettuce + Bucket4j 기반 Redis backend
-- 기본 `@ControllerAdvice` 미포함
+- 선택적으로 `Retry-After`를 포함한 기본 `429` 응답 처리 제공
 
 ## 빠른 시작
 
@@ -44,7 +44,7 @@ ratelimiter:
           refill-style: greedy
 ```
 
-제한을 초과하면 starter는 `RateLimitExceededException`을 던집니다. HTTP 응답 형태는 애플리케이션이 직접 결정해야 합니다.
+제한을 초과하면 starter는 `RateLimitExceededException`을 던집니다. `ratelimiter.response.enabled=true`를 켜면 starter가 `Retry-After` 헤더와 `retryAfterSeconds` JSON body를 포함한 기본 `429` 응답도 함께 제공합니다.
 
 ## 설정
 
@@ -57,6 +57,8 @@ ratelimiter:
 | Key | 필수 여부 | 기본값 | 의미 |
 | --- | --- | --- | --- |
 | `enabled` | 아니오 | `true` | starter 전체 활성화 여부입니다. `false`이면 auto-configuration, aspect, validator, 기본 resolver가 생성되지 않습니다. |
+| `whitelist[]` | 아니오 | 없음 | 토큰 소비 전에 먼저 검사하는 전역 bypass 목록입니다. `127.0.0.1` 같은 단일 IP와 `10.0.0.0/8`, `2001:db8::/32` 같은 CIDR 대역을 함께 설정할 수 있습니다. 일치하는 요청은 rate limit을 완전히 우회합니다. |
+| `response.enabled` | 아니오 | `false` | starter가 기본 `429 Too Many Requests` 응답 처리기를 등록할지 결정합니다. 켜면 차단된 요청에 `Retry-After` 헤더와 `error`, `message`, `retryAfterSeconds` JSON body가 포함됩니다. |
 | `policies.<name>.enabled` | 아니오 | `true` | 개별 정책 활성화 여부입니다. `false`로 두면 정책은 등록된 상태로 남지만 토큰을 소비하지 않으므로, 해당 정책이 붙은 호출은 사실상 그대로 통과합니다. |
 | `policies.<name>.backend` | 아니오 | `local` | bucket 상태를 어디에 저장할지 결정합니다. `local`은 Caffeine 기반 프로세스 메모리 저장소를 사용하고, `redis`는 Redis에 상태를 저장하며 Lettuce 기반 Redis 지원이 필요합니다. |
 | `policies.<name>.tokens-per-consume` | 아니오 | `1` | 요청 1회 처리 시 소비할 토큰 수입니다. 한 번의 호출을 여러 단위로 계산하고 싶을 때 `1`보다 큰 값을 사용합니다. `1` 이상이어야 합니다. |
@@ -82,6 +84,8 @@ ratelimiter:
 
 - IP: `HttpServletRequest#getRemoteAddr()`
 - User ID: Spring Security가 있으면 `Authentication#getName()`, 없으면 빈 값
+
+whitelist 기능도 최종적으로 `ClientIpResolver`가 반환한 IP 값을 기준으로 동작합니다. resolver를 교체하면 whitelist 판정 기준도 그 값으로 바뀝니다.
 
 ## 주의사항
 

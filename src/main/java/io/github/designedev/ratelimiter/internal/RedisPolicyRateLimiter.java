@@ -1,8 +1,10 @@
 package io.github.designedev.ratelimiter.internal;
 
+import io.github.bucket4j.ConsumptionProbe;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import io.github.designedev.ratelimiter.exception.RateLimitExceededException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 
 final class RedisPolicyRateLimiter implements PolicyRateLimiter {
 
@@ -17,11 +19,11 @@ final class RedisPolicyRateLimiter implements PolicyRateLimiter {
     @Override
     public void consume(String subjectKey) {
         byte[] storageKey = policy.storageKey(subjectKey).getBytes(StandardCharsets.UTF_8);
-        boolean consumed = proxyManager
+        ConsumptionProbe probe = proxyManager
                 .getProxy(storageKey, () -> policy.bucketConfiguration())
-                .tryConsume(policy.tokensPerConsume());
-        if (!consumed) {
-            throw new RateLimitExceededException("Rate limit exceeded for policy '" + policy.name() + "'");
+                .tryConsumeAndReturnRemaining(policy.tokensPerConsume());
+        if (!probe.isConsumed()) {
+            throw new RateLimitExceededException(policy.name(), Duration.ofNanos(probe.getNanosToWaitForRefill()));
         }
     }
 }

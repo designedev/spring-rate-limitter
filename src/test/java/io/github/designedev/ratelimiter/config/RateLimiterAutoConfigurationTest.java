@@ -7,6 +7,8 @@ import static org.mockito.Mockito.when;
 import io.github.designedev.ratelimiter.internal.RedisProxyManagerFactory;
 import io.github.designedev.ratelimiter.resolver.ClientIpResolver;
 import io.github.designedev.ratelimiter.resolver.RateLimitUserIdResolver;
+import io.github.designedev.ratelimiter.response.DefaultRateLimitExceptionHandler;
+import io.github.designedev.ratelimiter.response.RateLimitResponseCustomizer;
 import io.github.designedev.ratelimiter.validation.RateLimitAnnotationValidator;
 import io.lettuce.core.RedisClient;
 import org.junit.jupiter.api.AfterEach;
@@ -100,6 +102,26 @@ class RateLimiterAutoConfigurationTest {
                 });
     }
 
+    @Test
+    void createsDefaultResponseBeansWhenEnabled() {
+        contextRunner.withPropertyValues("ratelimiter.response.enabled=true")
+                .run(context -> {
+                    assertThat(context).hasSingleBean(RateLimitResponseCustomizer.class);
+                    assertThat(context).hasSingleBean(DefaultRateLimitExceptionHandler.class);
+                });
+    }
+
+    @Test
+    void backsOffCustomResponseCustomizerWhenProvided() {
+        contextRunner.withPropertyValues("ratelimiter.response.enabled=true")
+                .withUserConfiguration(CustomResponseConfiguration.class)
+                .run(context -> {
+                    assertThat(context.getBean(RateLimitResponseCustomizer.class))
+                            .isSameAs(CustomResponseConfiguration.RESPONSE_CUSTOMIZER);
+                    assertThat(context).hasSingleBean(DefaultRateLimitExceptionHandler.class);
+                });
+    }
+
     @Configuration(proxyBeanMethods = false)
     static class CustomResolverConfiguration {
 
@@ -130,6 +152,18 @@ class RateLimiterAutoConfigurationTest {
             LettuceConnectionFactory connectionFactory = mock(LettuceConnectionFactory.class);
             when(connectionFactory.getNativeClient()).thenReturn(redisClient);
             return connectionFactory;
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class CustomResponseConfiguration {
+
+        private static final RateLimitResponseCustomizer RESPONSE_CUSTOMIZER =
+                exception -> org.springframework.http.ResponseEntity.status(429).build();
+
+        @Bean
+        RateLimitResponseCustomizer rateLimitResponseCustomizer() {
+            return RESPONSE_CUSTOMIZER;
         }
     }
 }
