@@ -1,0 +1,64 @@
+plugins {
+    id 'java-library'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'io.github.ratelimitter'
+version = '0.1.0-SNAPSHOT'
+
+ext {
+    springBootVersion = '3.5.14'
+    bucket4jVersion = '8.19.0'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    withJavadocJar()
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}"
+    }
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-autoconfigure'
+    implementation 'org.springframework:spring-aop'
+    implementation 'org.springframework:spring-web'
+    implementation 'org.aspectj:aspectjweaver'
+    implementation 'com.github.ben-manes.caffeine:caffeine'
+    implementation "com.bucket4j:bucket4j_jdk17-core:${bucket4jVersion}"
+
+    compileOnly 'jakarta.servlet:jakarta.servlet-api'
+    compileOnly 'org.springframework.security:spring-security-core'
+    compileOnly 'org.springframework.data:spring-data-redis'
+    compileOnly 'io.lettuce:lettuce-core'
+    compileOnly "com.bucket4j:bucket4j_jdk17-redis-common:${bucket4jVersion}"
+    compileOnly "com.bucket4j:bucket4j_jdk17-lettuce:${bucket4jVersion}"
+
+    runtimeOnly "com.bucket4j:bucket4j_jdk17-redis-common:${bucket4jVersion}"
+    runtimeOnly "com.bucket4j:bucket4j_jdk17-lettuce:${bucket4jVersion}"
+
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-web'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation "com.bucket4j:bucket4j_jdk17-redis-common:${bucket4jVersion}"
+    testImplementation "com.bucket4j:bucket4j_jdk17-lettuce:${bucket4jVersion}"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}

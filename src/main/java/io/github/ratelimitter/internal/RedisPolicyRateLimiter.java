@@ -1,0 +1,27 @@
+package io.github.ratelimitter.internal;
+
+import io.github.bucket4j.distributed.proxy.ProxyManager;
+import io.github.ratelimitter.exception.RateLimitExceededException;
+import java.nio.charset.StandardCharsets;
+
+final class RedisPolicyRateLimiter implements PolicyRateLimiter {
+
+    private final ResolvedRateLimitPolicy policy;
+    private final ProxyManager<byte[]> proxyManager;
+
+    RedisPolicyRateLimiter(ResolvedRateLimitPolicy policy, ProxyManager<byte[]> proxyManager) {
+        this.policy = policy;
+        this.proxyManager = proxyManager;
+    }
+
+    @Override
+    public void consume(String subjectKey) {
+        byte[] storageKey = policy.storageKey(subjectKey).getBytes(StandardCharsets.UTF_8);
+        boolean consumed = proxyManager
+                .getProxy(storageKey, () -> policy.bucketConfiguration())
+                .tryConsume(policy.tokensPerConsume());
+        if (!consumed) {
+            throw new RateLimitExceededException("Rate limit exceeded for policy '" + policy.name() + "'");
+        }
+    }
+}
